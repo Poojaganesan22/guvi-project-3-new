@@ -9,7 +9,10 @@ terraform {
 
 # Configure the AWS Provider
 provider "aws" {
-  region = "ap-south-1"
+  region = var.aws_region
+  default_tags {
+    tags = { Environment = var.environment }
+  }
 }
 
 variable "my_ip" {
@@ -19,7 +22,7 @@ variable "my_ip" {
 
 # Create a VPC
 resource "aws_vpc" "project-3-vpc" {
-  cidr_block       = "10.0.0.0/16"
+  cidr_block       = var.vpc_cidr
   instance_tenancy = "default"
 
   tags = {
@@ -30,7 +33,7 @@ resource "aws_vpc" "project-3-vpc" {
 # public subnet 1
 resource "aws_subnet" "public-subnet-1" {
   vpc_id                  = aws_vpc.project-3-vpc.id
-  cidr_block              = "10.0.1.0/24"
+  cidr_block              = var.subnet_cidrs[0]
   availability_zone       = "ap-south-1a"
   map_public_ip_on_launch = true
 
@@ -42,7 +45,7 @@ resource "aws_subnet" "public-subnet-1" {
 # public subnet 2
 resource "aws_subnet" "public-subnet-2" {
   vpc_id                  = aws_vpc.project-3-vpc.id
-  cidr_block              = "10.0.2.0/24"
+  cidr_block              = var.subnet_cidrs[1]
   availability_zone       = "ap-south-1b"
   map_public_ip_on_launch = true
 
@@ -118,10 +121,20 @@ data "aws_ssm_parameter" "ubuntu" {
 
 # EC2 instance
 resource "aws_instance" "tera-ec2" {
-  ami                    = data.aws_ssm_parameter.ubuntu.value
-  instance_type          = "t3.micro"
-  subnet_id              = aws_subnet.public-subnet-1.id
-  vpc_security_group_ids = [aws_security_group.tera-sg.id]
+  user_data = <<-EOF
+    #!/bin/bash
+    apt-get update -y
+    apt-get install -y nginx
+    echo '<h1>Hello from Terraform User Data!</h1>' > /var/www/html/index.html
+    systemctl enable nginx
+    systemctl restart nginx
+  EOF
+
+  user_data_replace_on_change = true
+  ami                         = var.ami_id != "" ? var.ami_id : data.aws_ssm_parameter.ubuntu.value
+  instance_type               = var.instance_type
+  subnet_id                   = aws_subnet.public-subnet-1.id
+  vpc_security_group_ids      = [aws_security_group.tera-sg.id]
 
   tags = {
     Name = "tera-ec2"
@@ -191,3 +204,4 @@ resource "aws_iam_instance_profile" "tera-profile" {
   name = "tera-instance-profile"
   role = aws_iam_role.tera-role.name
 }
+
