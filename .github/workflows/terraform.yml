@@ -48,21 +48,26 @@ jobs:
 
       - name: Terraform Init
         run: terraform init -input=false
-        
+
       - name: Check AWS identity
         run: aws sts get-caller-identity
-        
+
       - name: Terraform Validate
         run: terraform validate
 
       - name: Terraform Plan
         run: terraform plan -input=false -out=tfplan
 
+      - name: Create readable plan
+        run: terraform show -no-color tfplan > tfplan.txt
+
       - name: Upload Plan Artifact
         uses: actions/upload-artifact@v4
         with:
           name: tfplan
-          path: ${{ env.TF_DIR }}/tfplan
+          path: |
+            ${{ env.TF_DIR }}/tfplan
+            ${{ env.TF_DIR }}/tfplan.txt
           retention-days: 5
           if-no-files-found: error
 
