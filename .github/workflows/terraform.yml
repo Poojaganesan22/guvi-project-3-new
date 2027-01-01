@@ -47,7 +47,10 @@ jobs:
 
       - name: Terraform Init
         run: terraform init -input=false
-
+        
+      - name: Check AWS identity
+        run: aws sts get-caller-identity
+        
       - name: Terraform Validate
         run: terraform validate
 
