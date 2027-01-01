@@ -133,6 +133,7 @@ resource "aws_instance" "tera-ec2" {
   user_data_replace_on_change = true
   ami                         = var.ami_id != "" ? var.ami_id : data.aws_ssm_parameter.ubuntu.value
   instance_type               = var.instance_type
+  iam_instance_profile        = aws_iam_instance_profile.tera-profile.name
   subnet_id                   = aws_subnet.public-subnet-1.id
   vpc_security_group_ids      = [aws_security_group.tera-sg.id]
 

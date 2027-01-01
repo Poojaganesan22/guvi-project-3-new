@@ -4,3 +4,6 @@
 *.tfplan
 tfplan
 *.pem
+
+*.bak
+*.old
